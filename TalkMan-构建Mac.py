@@ -13,15 +13,15 @@ import sys
 from pathlib import Path
 
 
-from talkman_version import VERSION, BUILD as APP_BUILD
+from talkman_version import VERSION, BUILD as APP_BUILD, V2_PREVIEW, PRODUCT_NAME
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / "TalkMan-build-mac"
 DIST = ROOT / "dist-mac"
-APP_NAME = "TALKMAN COLOPLAY.app"
+APP_NAME = "TALKMAN COLOPLAY II Preview.app" if V2_PREVIEW else "TALKMAN COLOPLAY.app"
 VENV = ROOT / "TalkMan-venv-mac"
 PYINSTALLER_VERSION = "6.22.3"
-SOURCE_FILES = ("talkman_coloplay_guide_preview.py", "talkman_coloplay_guide.py", "talkman_version.py", "talkman_free_service.py", "talkman_updates.py", "talkman_system_style.py", "talkman_coloplay_focus.py", "talkman_coloplay_scroll.py", "talkman_app.py", "talkman_qwen.py", "talkman_voice.py", "talkman_asr.py",
+SOURCE_FILES = ("talkman_coloplay_v2.py", "talkman_v2_settings.py", "talkman_v2_app.py", "talkman_coloplay_guide_preview.py", "talkman_coloplay_guide.py", "talkman_version.py", "talkman_free_service.py", "talkman_updates.py", "talkman_system_style.py", "talkman_coloplay_focus.py", "talkman_coloplay_scroll.py", "talkman_app.py", "talkman_qwen.py", "talkman_voice.py", "talkman_asr.py",
                 "talkman_asr_volc_baidu.py", "talkman_asr_tencent_xunfei.py", "talkman_assets.py",
                 "talkman_shortcuts.py", "talkman_magnifier.py", "talkman_target.py",
                 "talkman_target_windows.py", "talkman_target_macos.py",
@@ -35,7 +35,7 @@ SOURCE_FILES = ("talkman_coloplay_guide_preview.py", "talkman_coloplay_guide.py"
                 "talkman_coloplay_highlight.py", "talkman_coloplay_preview.py", "talkman_coloplay_usb.py",
                 "talkman_airdata.py", "talkman_opus.py", "talkman_usb_audio.py")
 INFO_PLIST = {
-    "CFBundleDisplayName": "TALKMAN COLOPLAY",
+    "CFBundleDisplayName": PRODUCT_NAME,
     "CFBundleShortVersionString": VERSION,
     "CFBundleVersion": str(APP_BUILD),
     "LSMinimumSystemVersion": "14.0",
@@ -61,7 +61,7 @@ for framework in ("Cocoa", "AppKit", "Foundation", "CoreFoundation", "CoreText",
                   "AVFAudio", "CoreAudio", "CoreMedia", "Security"):
     mac_hidden.extend(collect_submodules(framework))
 a = Analysis(
-    [{str(ROOT / "talkman_app.py")!r}],
+    [{str(ROOT / ("talkman_v2_app.py" if V2_PREVIEW else "talkman_app.py"))!r}],
     pathex=[{str(ROOT)!r}],
     binaries=audio_binaries + usb_binaries,
     datas=audio_data + usb_data + collect_data_files("certifi") + [({str(ROOT / "TalkMan-assets")!r}, "TalkMan-assets"), ({str(ROOT / "TalkMan-设备卡带")!r}, "TalkMan-设备卡带")],
@@ -81,7 +81,7 @@ exe = EXE(
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name="TalkMan")
 app = BUNDLE(
     coll, name={APP_NAME!r}, icon={str(ROOT / 'TalkMan-assets/app/TalkMan.icns')!r},
-    bundle_identifier="com.cololight.talkman.coloplay",
+    bundle_identifier={"com.cololight.talkman.coloplay.v2preview" if V2_PREVIEW else "com.cololight.talkman.coloplay"!r},
     info_plist={INFO_PLIST!r},
 )
 '''
@@ -191,6 +191,10 @@ def make_disk_image(app: Path, *, test_build: bool = False) -> Path:
         "无须安装 Python。首次打开会进入六步引导，按提示完成麦克风、免费服务、设备连接和 Agent 授权。\n"
         "可跳过暂时不用的功能；在“设置 → 新手引导”继续，已保存的 Key、历史和配对会保留。\n"
         "设备连接页允许刷新 Mac 地址，并直接填写 COLOPLAY 地址；macOS 提示本地网络时请选择允许。\n")
+    if V2_PREVIEW:
+        instructions = (f'把 {APP_NAME} 拖到 Applications，然后打开。\n'
+                        '二代候选仅支持 USB 和电脑麦克风；请导入 TalkManV2.rom。\n'
+                        '配置独立保存在 TalkMan-COLOPLAY-V2，不替换一代应用。\n')
     if test_build:
         instructions += (
             "\n这是测试版，未使用 Developer ID 签名、未完成 Apple 公证。\n"

@@ -1,0 +1,70 @@
+name: COLOPLAY II preview
+on:
+  pull_request:
+    paths:
+      - 'cartridge-v2/**'
+      - '*v2*.py'
+      - '.github/workflows/coloplay-v2-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install isolated build dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --target TalkMan-libs -r TalkMan-requirements.txt pyinstaller==6.22.3
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed' }
+          New-Item -ItemType Directory -Force TalkMan-coloplay-libs,TalkMan-build-hooks | Out-Null
+      - name: Build separate V2 executable
+        shell: pwsh
+        run: ./TalkMan-构建Windows.ps1 -V2 -OutputDirectory dist-v2-preview -DependencyDirectory $PWD -PythonExecutable (Get-Command python).Source
+      - name: Offline packaged check and cartridge
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD 'dist-v2-preview/TalkMan/TalkMan.exe'
+          $report = Join-Path $PWD 'dist-v2-preview/v2-check.json'
+          $run = Start-Process -FilePath $exe -ArgumentList @('--self-check',$report) -WindowStyle Hidden -Wait -PassThru
+          if ($run.ExitCode -ne 0) { throw 'Packaged offline check failed' }
+          Copy-Item cartridge-v2/dist/TalkManV2.rom,cartridge-v2/dist/metadata.json dist-v2-preview/
+          Copy-Item docs/COLOPLAY-V2.md dist-v2-preview/README.md
+          Copy-Item docs/COLOPLAY-V2.md dist-v2-preview/TalkMan/TalkMan-安装说明.txt -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TALKMAN-COLOPLAY-II-Windows-Preview2
+          path: dist-v2-preview/
+          if-no-files-found: error
+          retention-days: 30
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 35
+    env:
+      TALKMAN_V2: '1'
+      MACOSX_DEPLOYMENT_TARGET: '14.0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: arm64
+      - run: brew install opus
+      - run: python3 TalkMan-构建Mac.py --test-dmg
+      - name: Save unsigned V2 preview and cartridge
+        uses: actions/upload-artifact@v4
+        with:
+          name: TALKMAN-COLOPLAY-II-Mac-Preview2
+          path: |
+            dist-mac/*.dmg
+            dist-mac/TalkMan-SHA256SUMS.txt
+            cartridge-v2/dist/TalkManV2.rom
+            cartridge-v2/dist/metadata.json
+            docs/COLOPLAY-V2.md
+          if-no-files-found: error
+          retention-days: 30

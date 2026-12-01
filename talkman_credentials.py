@@ -9,7 +9,8 @@ import sys
 from pathlib import Path
 
 
-_SERVICE = "com.cololight.talkman.credentials"
+from talkman_version import V2_PREVIEW
+_SERVICE = "com.cololight.talkman.coloplay.v2preview.credentials" if V2_PREVIEW else "com.cololight.talkman.credentials"
 _MAX_SECRET_BYTES = 32 * 1024
 
 

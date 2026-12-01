@@ -3,6 +3,7 @@
 [CmdletBinding()]
 param(
     [switch]$Clean,
+    [switch]$V2,
     [ValidatePattern('^dist-[a-z0-9-]+$')]
     [string]$OutputDirectory = 'dist-desktop',
     [string]$DependencyDirectory,
@@ -11,6 +12,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot 'talkman_app.py'
+if ($V2) {
+    $env:TALKMAN_V2 = '1'
+    $script = Join-Path $PSScriptRoot 'talkman_v2_app.py'
+}
 $dist = Join-Path $PSScriptRoot $OutputDirectory
 $work = Join-Path $PSScriptRoot 'build'
 $spec = Join-Path $work 'TalkMan.spec'
@@ -64,6 +69,10 @@ if (-not (Test-Path -LiteralPath (Join-Path $libs 'sounddevice.py'))) {
 }
 & $python -c "import sounddevice, websocket, cffi, certifi"
 if ($LASTEXITCODE -ne 0) { throw 'Audio dependencies could not be imported.' }
+# Generate the standard UI Automation typelib before freezing on a fresh host.
+# This reads Windows type definitions; it does not access any Agent window.
+& $python -c "import comtypes.client; comtypes.client.GetModule('UIAutomationCore.dll'); import comtypes.gen.UIAutomationClient"
+if ($LASTEXITCODE -ne 0) { throw 'Could not generate Windows UI Automation bindings.' }
 $tkArgs = @()
 $tkFiles = @(
     @{ Path = Join-Path $pythonRoot 'DLLs\_tkinter.pyd'; Kind = 'binary'; Destination = '.' },

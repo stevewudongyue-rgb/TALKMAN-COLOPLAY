@@ -4,8 +4,16 @@ from talkman_target import FillReceipt
 
 
 class DeliveryUIMixin:
+    def refresh_delivery_button_labels(self):
+        sending = bool(self.pending_delivery and not self.sync_mode_var.get())
+        if hasattr(self, 'target_button'):
+            self.set_button_label(self.target_button, '下发' if sending else '填入 Agent')
+        if hasattr(self, 'compact_fill'):
+            self.set_button_label(self.compact_fill, '下发' if sending else '填入')
+
     def disarm_delivery(self):
         self.pending_delivery = None
+        self.refresh_delivery_button_labels()
         if hasattr(self, 'live_sync'):
             self.live_sync.refresh()
 
@@ -23,6 +31,7 @@ class DeliveryUIMixin:
                 and (cleared or snapshot == (self.revision, self.current_text()))):
             self.pending_delivery = dict(token=receipt.send_token, expires=time.monotonic()+60,
                 revision=self.revision, text=self.current_text(), ready_at=time.monotonic()+.6)
+            self.refresh_delivery_button_labels()
             # 二次确认状态立即可见，不被“已填入”短暂反馈覆盖。
             for button in (self.target_button, self.compact_fill):
                 feedback = self.feedback_jobs.pop(button, None)

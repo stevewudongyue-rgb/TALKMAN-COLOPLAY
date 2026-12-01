@@ -78,7 +78,9 @@ class AIEditMixin:
 
     def review_result(self, base, result, title, apply, cancel=None):
         """在同一窗口右侧对照；左侧原文保留，确认前不写入或同步结果。"""
-        if not self.preview_ai_var.get():
+        device = getattr(getattr(self, 'coloplay', None), 'local_session', None)
+        from talkman_version import V2_PREVIEW
+        if not V2_PREVIEW and not self.preview_ai_var.get() and not getattr(device, 'force_review', False):
             apply()
             return
         if self.ai_review is not None:

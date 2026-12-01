@@ -1,9 +1,13 @@
 """版本信息唯一来源；设置、诊断与打包共用，不读取用户配置。"""
+import os
+V2_PREVIEW = os.environ.get('TALKMAN_V2') == '1'
 PRODUCT_NAME = 'TALKMAN COLOPLAY'
 VERSION = '0.1.28'
 BUILD = 80
+if V2_PREVIEW:
+    PRODUCT_NAME, VERSION, BUILD = 'TALKMAN COLOPLAY II', '0.2.0', 2
 FULL_VERSION = f'{VERSION}.{BUILD}'
-RELEASE_DATE = '2026-11-13'
+RELEASE_DATE = '2026-12-01' if V2_PREVIEW else '2026-11-13'
 DESKTOP_VERSION = '0.1.28.29'
 DESKTOP_COMMIT = 'db67aaf'
 DESKTOP_REVIEWED = '0.1.42／构建43（65ac298）；本轮适配41的位置记忆'
@@ -59,6 +63,9 @@ RELEASE_NOTES = (
     ('构建 32', '2026-10-31', '修复旋钮切换窗口的失焦处理和配置落盘阻塞，保留目标窗口绿框。'),
 )
 
+
+if V2_PREVIEW:
+    RELEASE_NOTES = ((FULL_VERSION, RELEASE_DATE, '二代触屏＋转环 USB 首个候选；480 圆屏本地绘制，独立配置，必须确认改写与发送。基于一代80，未实机验收；一代更新通道关闭。'),)
 
 def version_record():
     return (f'{PRODUCT_NAME}  {FULL_VERSION}\n'

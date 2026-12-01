@@ -88,15 +88,17 @@ class AutoHideScrollbar(ttk.Scrollbar):
 
 
 def app_data_dir() -> Path:
+    from talkman_version import V2_PREVIEW
+    folder = 'TalkMan-COLOPLAY-V2' if V2_PREVIEW else 'TalkMan-COLOPLAY'
     custom = os.environ.get("TALKMAN_DATA_DIR")
     if custom:
         path = Path(custom)
     elif sys.platform == "win32":
-        path = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "TalkMan-COLOPLAY"
+        path = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / folder
     elif sys.platform == "darwin":
-        path = Path.home() / "Library" / "Application Support" / "TalkMan-COLOPLAY"
+        path = Path.home() / "Library" / "Application Support" / folder
     else:
-        path = Path.home() / ".local" / "share" / "TalkMan-COLOPLAY"
+        path = Path.home() / ".local" / "share" / folder
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -134,7 +136,8 @@ class TalkManApp(TranslationUIMixin, DeliveryUIMixin, ConventionsUIMixin, AIEdit
         self.fonts = load_fonts(self)
         self.icon_sets = {tone: load_icons(self, tone) for tone in ("white", "black", "red", "green")}
         self.icon_buttons = []
-        self.title("TALKMAN COLOPLAY")
+        from talkman_version import PRODUCT_NAME
+        self.title(PRODUCT_NAME)
         self.geometry("1180x780")
         self.minsize(760, 520)
         self.configure(bg=COLORS["bg"])
@@ -323,7 +326,7 @@ class TalkManApp(TranslationUIMixin, DeliveryUIMixin, ConventionsUIMixin, AIEdit
         from talkman_coloplay import ColoPlayController
         self.coloplay = ColoPlayController(self)
         self.coloplay_status.configure(textvariable=self.coloplay.badge)
-        self.title('TALKMAN COLOPLAY')
+        self.title(PRODUCT_NAME)
         offer_guide = (should_offer_mac_guide(preferences) if mac_guide_enabled()
                        else should_offer_guide(preferences, self.text_model_ready()))
         if self.window_controller.native_enabled and offer_guide:
@@ -333,6 +336,10 @@ class TalkManApp(TranslationUIMixin, DeliveryUIMixin, ConventionsUIMixin, AIEdit
 
     def show_quick_guide(self):
         self.guide_job = None
+        from talkman_version import V2_PREVIEW
+        if V2_PREVIEW:
+            self.coloplay.show_guide()
+            return
         if self.busy or self.target_filling or self.closing or self.auto_running or self.ai_review is not None:
             return
         if self.guide and self.guide.opened:
@@ -1229,7 +1236,9 @@ class TalkManApp(TranslationUIMixin, DeliveryUIMixin, ConventionsUIMixin, AIEdit
         )
         device = getattr(self, 'coloplay', None)
         if device and device.editor_focus.active:
-            self.selection_var.set((('● 选区中 · 旋钮选字 · 点按结束' if device.editor_focus.selecting else '● 聚焦 · 旋钮移光标 · 点按选字') if self.editor_navigation_allowed() else '● 聚焦 · 编辑暂停')
+            from talkman_version import V2_PREVIEW
+            selection_hint = ('● 选区中 · 转环选字 · 点屏幕选区结束' if device.editor_focus.selecting else '● 聚焦 · 转环移光标 · 点屏幕选区选字') if V2_PREVIEW else ('● 选区中 · 旋钮选字 · 点按结束' if device.editor_focus.selecting else '● 聚焦 · 旋钮移光标 · 点按选字')
+            self.selection_var.set((selection_hint if self.editor_navigation_allowed() else '● 聚焦 · 编辑暂停')
                                    + (f' · 已选 {device.editor_focus.selection_count()} 字' if sel else ''))
         if hasattr(self,"replace_button") and not self.busy:
             self.replace_button.state(["!disabled"])

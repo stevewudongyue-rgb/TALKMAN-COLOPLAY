@@ -95,6 +95,9 @@ def parse_manifest(payload: bytes, current_version: str, system: str) -> UpdateI
 
 
 def check_update(current_version: str, *, opener=None, system=None) -> UpdateInfo | None:
+    from talkman_version import V2_PREVIEW
+    if V2_PREVIEW:
+        raise UpdateError('二代候选请从 GitHub 获取二代包，不使用一代升级通道。')
     system = system or platform_key()
     try:
         with (opener or _opener()).open(MANIFEST_URL, timeout=12) as response:

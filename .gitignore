@@ -5,3 +5,7 @@ TalkMan-build-mac/
 dist-mac/
 *.dpapi
 .env
+
+# Local V2 build products; verified ROM is explicitly kept in cartridge-v2/dist.
+/dist-v2-preview/
+/build/
