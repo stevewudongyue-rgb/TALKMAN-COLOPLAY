@@ -210,7 +210,14 @@ class V2Session:
             windows = c.target_candidates if c.target_candidates is not None else c.target_windows()
             index = max(0, state['target_index'] - 1)
             start = index // 6 * 6
-            result.update(target_index=index+1, target_count=len(windows), target_start=start,
-                          target_names=[str(w.app)[:18] for w in windows[start:start+6]],
+            def name(window):
+                label = ''.join(ch for ch in str(window.app) if ch.isprintable())[:14]
+                same = [w for w in windows if w.app == window.app]
+                if len(same) > 1:
+                    number = next(i+1 for i,w in enumerate(same) if w.session_key()==window.session_key())
+                    label += f' ({number})'
+                return label
+            result.update(target_index=index+1 if windows else 0, target_count=len(windows), target_start=start,
+                          target_names=[name(w) for w in windows[start:start+6]],
                           target_choice=state['target_choice'][:28])
         return result

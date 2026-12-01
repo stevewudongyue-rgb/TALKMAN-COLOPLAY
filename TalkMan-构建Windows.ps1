@@ -69,6 +69,10 @@ if (-not (Test-Path -LiteralPath (Join-Path $libs 'sounddevice.py'))) {
 }
 & $python -c "import sounddevice, websocket, cffi, certifi"
 if ($LASTEXITCODE -ne 0) { throw 'Audio dependencies could not be imported.' }
+# Generate the standard UI Automation typelib before freezing on a fresh host.
+# This reads Windows type definitions; it does not access any Agent window.
+& $python -c "import comtypes.client; comtypes.client.GetModule('UIAutomationCore.dll'); import comtypes.gen.UIAutomationClient"
+if ($LASTEXITCODE -ne 0) { throw 'Could not generate Windows UI Automation bindings.' }
 $tkArgs = @()
 $tkFiles = @(
     @{ Path = Join-Path $pythonRoot 'DLLs\_tkinter.pyd'; Kind = 'binary'; Destination = '.' },

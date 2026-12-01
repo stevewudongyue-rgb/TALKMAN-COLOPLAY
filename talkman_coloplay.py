@@ -336,7 +336,8 @@ class ColoPlayController:
             a.disarm_delivery();return
         pending.update(device=True, expires=time.monotonic()+5, ready_at=0,
                        target=a.target_controller.selected.session_key() if a.target_controller.selected else None)
-        a.status_var.set('已填入 · 5 秒内左上发送；右上取消；左下新录入，右下＋左下新指令')
+        a.status_var.set('已填入 · 5 秒内点屏幕发送；也可取消或开始新录音／指令' if V2_PREVIEW else
+                         '已填入 · 5 秒内左上发送；右上取消；左下新录入，右下＋左下新指令')
 
     def device_send_pending(self):
         a=self.app
@@ -588,7 +589,8 @@ class ColoPlayController:
                    -1 if direction>0 else 0)
         self.target_preview=windows[(index+direction)%len(windows)]
         self.target_due=now
-        self.app.status_var.set('预选 Agent：'+self.target_preview.app+' · 松开右下即选定')
+        self.app.status_var.set('预选 Agent：'+self.target_preview.app+
+                                (' · 点屏幕中央确认' if V2_PREVIEW else ' · 松开右下即选定'))
 
     def commit_target(self):
         if self.target_scanning:
