@@ -19,7 +19,7 @@ def check(report_path):
                 app=TalkManApp(root,desktop_services=False)
                 app.withdraw()
                 app.update_idletasks()
-                assert V2_PREVIEW and FULL_VERSION=='0.2.0.1'
+                assert V2_PREVIEW and FULL_VERSION=='0.2.0.2'
                 assert app.coloplay.usb_bridge is None and app.coloplay.server is None
                 report['checks'].append('独立二代版本；无硬件或模型连接')
                 session=V2Session(app.coloplay,'offline')
@@ -27,7 +27,7 @@ def check(report_path):
                 app.coloplay.local_session=session
                 app.set_text('二代离线自检')
                 state=session.display_state()
-                assert state['phase']=='idle' and state['build']==1
+                assert state['phase']=='idle' and state['build']==2
                 assert '二代离线自检' not in json.dumps(state,ensure_ascii=False)
                 report['checks'].append('实际桌面状态与二代序列化；不传正文')
                 app.open_settings('coloplay')
