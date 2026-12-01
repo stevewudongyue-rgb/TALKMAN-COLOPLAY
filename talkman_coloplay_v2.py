@@ -16,7 +16,7 @@ from talkman_coloplay_protocol import config_id
 EVENT, DISPLAY = 22, 23
 PROTOCOL = 'TM_TOUCH_2'
 MODEL = 'coloplay-v2'
-BUILD = 1
+BUILD = 2
 ACTIONS = frozenset(('record_start', 'command_start', 'record_stop', 'cancel',
     'review_start', 'review_accept', 'review_cancel', 'move_previous', 'move_next',
     'select_toggle', 'target_open', 'target_previous', 'target_next', 'target_pick',

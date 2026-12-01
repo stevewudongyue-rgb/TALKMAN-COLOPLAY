@@ -54,7 +54,7 @@ function TMV2Draw(ui,now)
  elseif ui.page=='menu' or ui.page=='edit' then hint='点触区选择操作'
  elseif ui.page=='targets' then hint=tostring(s.target_index or 0)..' / '..tostring(s.target_count or 0)
  elseif ui.page=='update' then hint='官方程序导入 V2 ROM'
- elseif ui.page=='about' then hint='V2 / USB / build 1'
+ elseif ui.page=='about' then hint='V2 / USB / build 2'
  elseif s.selecting then hint='已选 '..tostring(s.selection_count or 0)..' 字'
  elseif ui.page=='clear_confirm' then hint='清空后可以撤销'
  elseif ui.page=='exit_confirm' then hint='电脑客户端继续保留' end

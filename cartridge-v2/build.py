@@ -37,7 +37,7 @@ def main():
     (out / 'build.log').write_bytes(result.stdout+result.stderr)
     if result.returncode or not rom.is_file() or not 0 < rom.stat().st_size <= 525*1024:
         raise RuntimeError(f'coloX build failed: exit {result.returncode}; see {out / "build.log"}')
-    report = dict(model='coloplay-v2', build=1, protocol='TM_TOUCH_2', min_spec=10,
+    report = dict(model='coloplay-v2', build=2, protocol='TM_TOUCH_2', min_spec=10,
                   screen=[480,480], rom=rom.name, bytes=rom.stat().st_size,
                   sha256=hashlib.sha256(rom.read_bytes()).hexdigest(),
                   compiler_sha256=hashlib.sha256(args.tool.read_bytes()).hexdigest(),

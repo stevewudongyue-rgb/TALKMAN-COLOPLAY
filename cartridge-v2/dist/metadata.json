@@ -1,6 +1,6 @@
 {
   "model": "coloplay-v2",
-  "build": 1,
+  "build": 2,
   "protocol": "TM_TOUCH_2",
   "min_spec": 10,
   "screen": [
@@ -8,9 +8,9 @@
     480
   ],
   "rom": "TalkManV2.rom",
-  "bytes": 7384,
-  "sha256": "059a9aea454fd32f829b6fa0d9edfc94ce81c35c3051a0e93b0e8f31ef093947",
+  "bytes": 7382,
+  "sha256": "faa64040c8a24a3ffe56389253726af3258c4109d27723fba42cab25f0edc357",
   "compiler_sha256": "1bbc619b5a4a2987045ab82f81237970f420de6184b4cd6430d0b77e20b1e7a7",
-  "source_sha256": "7bd0dae03a74fdc37bab982f1b7c662a0c61d6fe37948760e0f33638886414f0",
+  "source_sha256": "9b811a05b49479624532464fce46b0b8d724b57928f93b4ac39c82302c68d171",
   "hardware_verified": false
 }

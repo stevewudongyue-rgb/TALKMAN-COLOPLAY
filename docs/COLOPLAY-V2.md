@@ -32,7 +32,7 @@ Lua假宿主、协议、桌面事务与官方编译器可离线验证；这些�
 4. 顶部显示二代 USB 已连接后，先用空草稿验证转环、选区、目标预览及取消；然后再由用户主动验证麦克风和 Agent 填入。不要同时开启两个 TalkMan 客户端争用同一接口。
 5. macOS 源码在 Apple Silicon Mac 运行 `bash TalkMan-构建二代Mac.command`，输出独立的 **TALKMAN COLOPLAY II Preview.app**。构建需要 Python、Xcode 命令行工具及 Homebrew Opus。GitHub PR 的 COLOPLAY II preview 工作流会生成 Windows 目录包和未签名、未公证的 Mac 测试 DMG；以实际 Actions 结果为准。
 
-二代版本为 **0.2.0.1 / Preview 1**。桌面交互基于 TalkMan COLOPLAY 0.1.28.81 的填入后二次发送确认行为，设备端底座键返回是二代专属。配置目录独立为 `TalkMan-COLOPLAY-V2`，Mac 钥匙串服务与应用标识也独立；首次需要重新设置模型或使用内测服务，旧版配置不迁移、不覆盖。二代候选拒绝一代一键升级，后续二代包仍使用相同二代配置目录。
+二代版本为 **0.2.0.2 / Preview 2，卡带 build 2**。桌面交互基于 TalkMan COLOPLAY 0.1.28.81 的填入后二次发送确认行为，设备端底座键返回是二代专属。配置目录独立为 `TalkMan-COLOPLAY-V2`，Mac 钥匙串服务与应用标识也独立；首次需要重新设置模型或使用内测服务，旧版配置不迁移、不覆盖。二代候选拒绝一代一键升级，后续二代包仍使用相同二代配置目录。
 
 ## 构建与离线复核
 

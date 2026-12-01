@@ -38,7 +38,7 @@ jobs:
           Copy-Item docs/COLOPLAY-V2.md dist-v2-preview/TalkMan/TalkMan-安装说明.txt -Force
       - uses: actions/upload-artifact@v4
         with:
-          name: TALKMAN-COLOPLAY-II-Windows-Preview1
+          name: TALKMAN-COLOPLAY-II-Windows-Preview2
           path: dist-v2-preview/
           if-no-files-found: error
           retention-days: 30
@@ -59,7 +59,7 @@ jobs:
       - name: Save unsigned V2 preview and cartridge
         uses: actions/upload-artifact@v4
         with:
-          name: TALKMAN-COLOPLAY-II-Mac-Preview1
+          name: TALKMAN-COLOPLAY-II-Mac-Preview2
           path: |
             dist-mac/*.dmg
             dist-mac/TalkMan-SHA256SUMS.txt

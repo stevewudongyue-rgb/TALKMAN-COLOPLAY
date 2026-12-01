@@ -41,7 +41,7 @@ function TMV2Transport()
        if self.session=='' then self.received=now end
        self.session=m.touch_session;self.token=m.token;self.config=m.config
        if elapsed(now,self.hello_at)>=250 then
-        self:send('hello',{model='coloplay-v2',screen={480,480},input='touch+ring',build=1});self.hello_at=now
+        self:send('hello',{model='coloplay-v2',screen={480,480},input='touch+ring',build=2});self.hello_at=now
        end
       end
      elseif ty==23 and m.protocol=='TM_TOUCH_2' and m.v==2 and m.model=='coloplay-v2' and self.session~='' and
