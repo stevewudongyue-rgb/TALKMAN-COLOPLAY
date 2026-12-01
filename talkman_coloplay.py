@@ -25,6 +25,8 @@ from talkman_coloplay_scroll import ScrollWorker, SCROLL_ACTIONS
 from talkman_coloplay_cartridge import CARTRIDGE_BUILD, FILL_HOLD_MS, valid_build, version_status
 
 
+from talkman_version import V2_PREVIEW
+
 TARGET_PAGE_SIZE = 4
 
 
@@ -87,6 +89,8 @@ class ColoPlayController:
         except (ValueError, OSError, TypeError):
             self.config = validate_config({})
             app.status_var.set('COLOPLAY 配置未能读取，设备服务已关闭，请重新设置。')
+        if V2_PREVIEW:
+            self.config['connection_mode'] = 'usb'
         self.configure(self.config)
         self.tick()
 
@@ -146,6 +150,8 @@ class ColoPlayController:
         self.app.window_controller.sync_hotkeys()
 
     def select_connection(self, mode, **changes):
+        if V2_PREVIEW and mode != 'usb':
+            raise ValueError('二代候选仅支持 USB')
         """保存单一连接选择后再切换；失败也不能偷偷回到另一种通道。"""
         if self.app.busy or self.app.voice or self.cartridge_download:
             raise ValueError('请先结束录音、处理或卡带更新，再切换连接。')
@@ -226,6 +232,9 @@ class ColoPlayController:
         threading.Thread(target=prepare, daemon=True, name='TalkMan-准备卡带').start()
 
     def prepare_official_rom(self):
+        if V2_PREVIEW:
+            self.local_notice('请从二代 GitHub 包下载 TalkManV2.rom，使用官方程序手动导入。')
+            return False
         if self.official_rom_busy:
             self.local_notice('正在准备官网卡带，请稍候')
             return False
@@ -783,8 +792,11 @@ class ColoPlayController:
             self.connect_usb(automatic=True)
         if self.cartridge_download and time.monotonic() >= self.cartridge_download.expires:
             self.stop_cartridge_download()
-        self.cartridge_status.set(version_status(self.cartridge_version(), connected=self.connected(),
-                                                simulator=bool(self.simulator)))
+        if V2_PREVIEW:
+            self.cartridge_status.set('二代卡带 Preview 1 · USB 已连接' if self.connected() else '二代卡带 Preview 1 · 等待 USB')
+        else:
+            self.cartridge_status.set(version_status(self.cartridge_version(), connected=self.connected(),
+                                                    simulator=bool(self.simulator)))
         paused = self.paused()
         if paused and not getattr(self, '_was_paused', False):
             self.app.input_picker.cancel(quiet=True)
@@ -821,6 +833,9 @@ class ColoPlayController:
         self.job = self.app.after(20, self.tick)
 
     def show_guide(self):
+        if V2_PREVIEW:
+            self.connection_settings()
+            return
         if self.app.closing or self.phase()[0] != 'idle' or self.device_send_pending():
             self.guide_offered=False
             self.local_notice('请结束当前操作后再打开按键指南')
@@ -834,6 +849,9 @@ class ColoPlayController:
         self.app.window_controller.sync_hotkeys()
 
     def open_simulator(self):
+        if V2_PREVIEW:
+            self.local_notice('二代预览请打开源码中的 simulator-v2/index.html；它不操作真实 Agent。')
+            return
         if self.simulator:
             self.simulator.win.deiconify();self.simulator.win.lift();return
         if self.usb_bridge:self.usb_bridge.close();self.usb_bridge=None
@@ -856,6 +874,8 @@ class ColoPlayController:
         if self.usb_bridge:self.usb_bridge.close();self.usb_bridge=None
 
     def export(self, destination):
+        if V2_PREVIEW:
+            raise ValueError('二代使用通用 TalkManV2.rom，不导出一代配对卡带。')
         root = Path(getattr(sys, '_MEIPASS', Path(__file__).parent)) / 'TalkMan-设备卡带'
         destination = Path(destination)
         destination.mkdir(parents=True, exist_ok=True)
@@ -878,6 +898,9 @@ class ColoPlayController:
         self.app.open_settings('coloplay')
 
     def connection_settings(self):
+        if V2_PREVIEW:
+            from talkman_v2_settings import connection_settings
+            return connection_settings(self)
         a = self.app
         existing = getattr(a, 'coloplay_window', None)
         if existing and existing.winfo_exists(): existing.lift(); return

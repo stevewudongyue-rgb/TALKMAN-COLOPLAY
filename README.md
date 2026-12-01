@@ -1,3 +1,18 @@
+# TALKMAN COLOPLAY II · 二代测试分支
+
+本分支实现已确认的二代交互：480×480 圆形触屏、单指操作、可转但不可按的外圈。
+
+- [二代安装、功能与验证说明](docs/COLOPLAY-V2.md)
+- [可导入的二代卡带 TalkManV2.rom](cartridge-v2/dist/TalkManV2.rom) · [版本与 SHA-256](cartridge-v2/dist/metadata.json)
+- [已确认的 002 浏览器设计稿](simulator-v2/index.html) · [实际 Lua 六状态预览](docs/v2-preview/v2-contact-sheet.png)
+- 电脑二代入口：`python talkman_v2_app.py`；Windows 构建传 `-V2`，Apple Silicon 构建运行 `bash TalkMan-构建二代Mac.command`。
+
+**这是 Preview 1，已完成离线验证，尚未进行二代成品验收。** 主分支、一代发布包与一键升级渠道不变。二代配置和 Mac 应用独立；USB 为首版连接方式，电脑麦克风负责录音。
+
+---
+
+以下是一代基线的历史说明与下载入口。**这些一代安装包和 ROM 不用于二代测试。**
+
 # TALKMAN COLOPLAY
 
 **说话输入，在电脑上编辑，用 COLOPLAY 操作，确认后填入 Agent。**

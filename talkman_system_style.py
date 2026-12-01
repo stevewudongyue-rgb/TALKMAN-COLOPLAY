@@ -29,7 +29,8 @@ def set_app_identity():
             method = ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID
             method.argtypes = [ctypes.c_wchar_p]
             method.restype = ctypes.c_long
-            method('Cololight.TalkMan.COLOPLAY')
+            from talkman_version import V2_PREVIEW
+            method('Cololight.TalkMan.COLOPLAY.V2Preview' if V2_PREVIEW else 'Cololight.TalkMan.COLOPLAY')
         except (OSError, AttributeError):
             pass
 

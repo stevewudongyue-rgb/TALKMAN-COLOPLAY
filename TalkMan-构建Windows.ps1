@@ -3,6 +3,7 @@
 [CmdletBinding()]
 param(
     [switch]$Clean,
+    [switch]$V2,
     [ValidatePattern('^dist-[a-z0-9-]+$')]
     [string]$OutputDirectory = 'dist-desktop',
     [string]$DependencyDirectory,
@@ -11,6 +12,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot 'talkman_app.py'
+if ($V2) {
+    $env:TALKMAN_V2 = '1'
+    $script = Join-Path $PSScriptRoot 'talkman_v2_app.py'
+}
 $dist = Join-Path $PSScriptRoot $OutputDirectory
 $work = Join-Path $PSScriptRoot 'build'
 $spec = Join-Path $work 'TalkMan.spec'

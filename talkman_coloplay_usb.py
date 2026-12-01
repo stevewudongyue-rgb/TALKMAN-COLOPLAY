@@ -13,6 +13,7 @@ from talkman_coloplay_preview import LocalDeviceSession
 from talkman_coloplay_cartridge import valid_build
 from talkman_airdata import BUTTONS, STATE, HELLO, Frames, PING, PONG, packet as data_packet
 from talkman_usb_audio import AudioManager
+from talkman_coloplay_v2 import V2Wire, V2Session, EVENT
 
 VID, PID = 0x303A, 0x4005
 DISPLAY_FIELDS = (
@@ -41,9 +42,10 @@ def state_packet(snapshot, frame_id, config):
     return data_packet(STATE, payload, seq=frame_id)
 
 
-def hello_packet(config):
+def hello_packet(config, v2=None):
     # 不包含正文或操作；卡带只对本机配对的探测回复零键包。
     message = dict(protocol='TM_USB_HELLO_1', v=1, token=config['token'], config=config_id(config))
+    if v2 is not None:message.update(v2.hello_fields())
     return data_packet(HELLO, json.dumps(message, separators=(',', ':')).encode('utf-8'))
 
 
@@ -117,6 +119,7 @@ class UsbWire:
         self.lock=threading.Lock();self.state=None
         self.frames={};self.frame_stamps={};self.last_seq=None
         self.audio=AudioManager(config)
+        self.touch=V2Wire(config)
         self.paired=False;self.v2=False;self.last_pair=0
         self.wait_notice='';self.pair_rejected=False
         self.thread=threading.Thread(target=self.run,name='TalkMan-USB',daemon=True)
@@ -156,11 +159,19 @@ class UsbWire:
         return ('reset' if gap else 'buttons',m['mask'])
 
     def receive_buttons(self,frame,now):
+        if self.touch.paired:return
         message=button_message(frame)
         if message is None:return
         event=self.validate(message,now)
         if event in ('wake','exit'):self.put(event,None)
         elif event:self.put(event[0],dict(mask=event[1],stamp=self.frame_stamps.get(message['frame'])))
+
+    def receive_touch(self, frame, now):
+        with self.lock:
+            event=self.touch.accept(frame,self.frames,self.frame_stamps,now)
+        if event is None:return
+        self.paired=True;self.last_pair=now
+        self.put('touch_'+event[0],dict(session=self.touch.session, event=event[1]))
 
     def waiting(self,message):
         if message != getattr(self,'wait_notice',''):
@@ -201,7 +212,7 @@ class UsbWire:
             opened_at=time.monotonic()
             while not self.stop.is_set():
                 now=time.monotonic()
-                self.audio.available=self.v2 and self.paired and now-self.last_pair<1.5
+                self.audio.available=self.v2 and self.paired and now-self.last_pair<1.5 and not self.touch.paired
                 self.audio.tick(now)
                 for _ in range(16):
                     try:command=self.audio.commands.get_nowait()
@@ -225,20 +236,27 @@ class UsbWire:
                     if frame.kind==PONG and len(frame.data)==38:
                         version,echo=struct.unpack_from('<HH',frame.data)
                         if version==2 and echo==ping_id:self.v2=True;pong_at=time.monotonic()
+                    elif frame.kind==EVENT and self.v2:self.receive_touch(frame,time.monotonic())
                     elif frame.kind==BUTTONS and self.v2:self.receive_buttons(frame,time.monotonic())
                     else:self.audio.receive(frame)
                 paired_live=self.paired and now-self.last_pair<1.5
                 if self.v2 and not paired_live and now-hello_at>=1:
-                    hello=hello_packet(self.config)
+                    if self.touch.paired:
+                        with self.lock:
+                            self.touch=V2Wire(self.config)
+                            self.state=None
+                            self.frames.clear();self.frame_stamps.clear()
+                    hello=hello_packet(self.config,self.touch)
                     if dev.write(3,hello,timeout=300)!=len(hello):raise RuntimeError('USB 配对探测未完整写入')
                     hello_at=now
                 if now-opened_at>5 and not self.paired and not self.pair_rejected:
                     self.waiting('USB 已响应，但未收到卡带配对；请打开本机配对卡带。' if self.v2 else
                                  'USB 接口已打开，但双向数据未响应；请检查设备固件。')
                 with self.lock:published=self.state
-                if self.v2 and paired_live and published is not None and now-sent>=(.35 if self.audio.stream else .25):
+                if self.v2 and paired_live and published is not None and now-sent>=(.08 if self.touch.paired else .35 if self.audio.stream else .25):
                     state,stamp=published
-                    packet=state_packet(state,fid,self.config)
+                    with self.lock:
+                        packet=self.touch.display(state,fid) if self.touch.paired else state_packet(state,fid,self.config)
                     if dev.write(3,packet,timeout=500)!=len(packet):raise RuntimeError('USB 状态未完整写入')
                     self.frames[fid]=time.monotonic()
                     self.frame_stamps[fid]=stamp
@@ -281,6 +299,33 @@ class UsbBridge:
         for _ in range(128):
             try:kind,value,arrived=self.wire.events.get_nowait()
             except queue.Empty:break
+            if kind.startswith('touch_'):
+                if value['session'] != self.wire.touch.session:continue
+                session_id=value['session'];value=value['event']
+            if kind=='touch_wake':
+                self.session.reset()
+                self.session=V2Session(self.controller,session_id)
+                self.session.enabled=True
+                self.controller.local_session=self.session
+                self.streaming=True;self.exited=False;self.last_input=now
+                self.controller.usb_status.set('USB 二代已连接 · 触屏＋转环')
+                continue
+            if kind in ('touch_keep','touch_action'):
+                if not isinstance(self.session,V2Session) or self.session.session_id!=session_id:continue
+                self.last_input=now
+                if kind=='touch_action':
+                    result='stale'
+                    with self.wire.lock:
+                        if self.wire.touch.session==session_id:
+                            if now-arrived<=.35 and not self.exited:
+                                result=self.session.perform(value)
+                            self.wire.touch.ack=value['seq'];self.wire.touch.result=result
+                    if result!='ok':self.controller.local_notice('屏幕状态已变化，请松手后重试')
+                    if not self.session.enabled:
+                        self.exited=True;self.streaming=False
+                        if self.controller.local_session is self.session:self.controller.local_session=None
+                continue
+            if isinstance(self.session,V2Session) and kind in ('wake','buttons','reset','device_build','exit'):continue
             if kind in ('error','connected','status'):
                 self.controller.usb_status.set(value)
                 if not self.quiet or self.session.enabled:self.controller.local_notice(value)
@@ -367,7 +412,8 @@ class UsbBridge:
         if not self.streaming:
             self.wire.publish(None)
         else:
-            self.wire.publish(self.session.display_state(),self.controller.stamp())
+            self.wire.publish(self.session.display_state(),
+                              self.session.stamp() if isinstance(self.session,V2Session) else self.controller.stamp())
 
     def close(self):
         if self.closed:return

@@ -1,0 +1,30 @@
+coloX-16C
+version 10
+style:util
+name:TALKMAN COLOPLAY II
+author:Cololight
+desc:480 touch and rotary ring, USB desktop required, V2 preview 1
+
+__lua__
+#include transport.lua
+#include interaction.lua
+#include screen.lua
+local link=TMV2Transport()
+local ui=TMV2UI(function(action,steps) return link:action(action,steps) end)
+function _init()
+ inputcfg(1)
+ btnpcfg(255,0)
+ touchdef(1,1,0,0,479,479)
+end
+function _update()
+ local now=stat(12)
+ link:step(now)
+ ui:state(link.state,link.active,link.pending~=nil,link.result)
+ local x,y,down=touch()
+ local turn=(btnp(6) and 1 or 0)-(btnp(5) and 1 or 0)
+ ui:step(x,y,down~=0,turn)
+ if ui.exited then link:reset();toidle() end
+end
+function _draw() TMV2Draw(ui,stat(12)) end
+function _idle_update() link:reset();ui:reset() end
+function _idle_draw() cls(0) end

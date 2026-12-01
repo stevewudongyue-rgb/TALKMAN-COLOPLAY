@@ -224,6 +224,15 @@ class SettingsPanelMixin:
         threading.Thread(target=work, daemon=True).start()
 
     def _build_coloplay_settings(self, box, win):
+        from talkman_version import V2_PREVIEW
+        if V2_PREVIEW:
+            from talkman_v2_settings import HELP
+            self._settings_description(box, 'COLOPLAY II · 二代候选', HELP)
+            def connect_v2():
+                self._close_settings(win)
+                self.coloplay.connection_settings()
+            self.button(box, 'USB 连接与二代指南', connect_v2).pack(anchor='w')
+            return
         self._settings_description(box, 'COLOPLAY · 设备偏好', '优先 USB 数据线连接；Wi-Fi 在连接设置内作为备用。录音来源在「语音」页选择。')
         appearance = ttk.Frame(box)
         appearance.pack(fill='x', pady=(0, 8))
@@ -786,7 +795,7 @@ class SettingsPanelMixin:
         self._settings_description(box, "把声音变成文字", "录音和覆盖、麦克风输入共用此服务；指令修改会在识别后继续调用文字模型。")
         source_label=tk.StringVar(value='COLOPLAY 麦克风 · USB' if self.audio_source_var.get()=='coloplay' else '电脑麦克风')
         self.audio_source_combobox=self._settings_field(box,'录音来源',source_label,
-            values=('电脑麦克风','COLOPLAY 麦克风 · USB'),readonly=True)
+            values=('电脑麦克风',) if __import__('talkman_version').V2_PREVIEW else ('电脑麦克风','COLOPLAY 麦克风 · USB'),readonly=True)
         def change_source(_event=None):
             source='coloplay' if source_label.get().startswith('COLOPLAY') else 'computer'
             if self.busy or self.voice or self.auto_running:
