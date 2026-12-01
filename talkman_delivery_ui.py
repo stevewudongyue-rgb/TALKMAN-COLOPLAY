@@ -4,8 +4,14 @@ from talkman_target import FillReceipt
 
 
 class DeliveryUIMixin:
+    def refresh_delivery_button_labels(self):
+        sending = bool(self.pending_delivery and not self.sync_mode_var.get())
+        self.set_button_label(self.target_button, '下发' if sending else '填入 Agent')
+        self.set_button_label(self.compact_fill, '下发' if sending else '填入')
+
     def disarm_delivery(self):
         self.pending_delivery = None
+        self.refresh_delivery_button_labels()
         if hasattr(self, 'live_sync'):
             self.live_sync.refresh()
 
@@ -28,6 +34,7 @@ class DeliveryUIMixin:
                 feedback = self.feedback_jobs.pop(button, None)
                 if feedback:
                     self.after_cancel(feedback[0])
+            self.refresh_delivery_button_labels()
             self.status_var.set('已填入，尚未发送；60 秒内再点「下发」向该输入框按回车。')
         self.live_sync.refresh()
 

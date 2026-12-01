@@ -72,9 +72,12 @@ class AudioManager:
         return AudioStream(self, capture, failure)
 
     def command(self, stream, action):
+        # Keep room for the active session's stop if start/keep traffic backs up.
+        if action != 'stop' and self.commands.qsize() >= self.commands.maxsize - 1:
+            raise queue.Full
         data = dict(protocol='TM_AUDIO_1', action=action, session=stream.session,
                     tag=stream.tag, token=self.config['token'], config=config_id(self.config))
-        self.commands.put_nowait(packet(CONTROL, json.dumps(data).encode(), priority=1))
+        self.commands.put_nowait((action, packet(CONTROL, json.dumps(data).encode(), priority=1)))
 
     def begin(self, stream):
         with self.lock:

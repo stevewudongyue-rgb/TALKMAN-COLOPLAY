@@ -89,8 +89,6 @@ class SettingsPanelMixin:
 
         # Mac 额外提供权限页；紧凑页签适应最小窗口。
         style = ttk.Style(win)
-        style.configure("Settings.TNotebook.Tab", padding=(10, 12))
-        style.map("Settings.TNotebook.Tab", padding=[("selected", (10, 12))])
         self.settings_viewport = SettingsViewport(shell, win, self.palette)
         self.settings_viewport.pack(fill='both', expand=True)
         version_box = ttk.Frame(shell)
@@ -107,9 +105,8 @@ class SettingsPanelMixin:
         self.settings_notebook = self.settings_viewport.notebook
         self.settings_tabs = {}
         for name, label in pages:
-            tab = ttk.Frame(self.settings_notebook, padding=(0, 18, 0, 0))
+            tab = self.settings_viewport.add_page(name, label)
             self.settings_tabs[name] = tab
-            self.settings_notebook.add(tab, text=label)
 
         self._build_asr_settings(self.settings_tabs["asr"], win)
         self._build_text_settings(self.settings_tabs["text"], win)
@@ -224,7 +221,7 @@ class SettingsPanelMixin:
         threading.Thread(target=work, daemon=True).start()
 
     def _build_coloplay_settings(self, box, win):
-        self._settings_description(box, 'COLOPLAY · 设备偏好', '优先 USB 数据线连接；Wi-Fi 在连接设置内作为备用。录音来源在「语音」页选择。')
+        self._settings_title(box, 'COLOPLAY · 设备偏好')
         appearance = ttk.Frame(box)
         appearance.pack(fill='x', pady=(0, 8))
         ttk.Label(appearance, text='界面风格').pack(side='left')
@@ -337,7 +334,8 @@ class SettingsPanelMixin:
             frame_w = max(0, bounds.width-win.winfo_width())
             frame_h = max(0, bounds.height-win.winfo_height())
             limit_w, limit_h = max(1, screen.width-48-frame_w), max(1, screen.height-48-frame_h)
-            minimum = (min(650, limit_w), min(580, limit_h))
+            requested_width = self.settings_viewport.requested_width() + 48
+            minimum = (min(max(650, requested_width), limit_w), min(580, limit_h))
             if win.minsize() != minimum:
                 win.minsize(*minimum)
             # 内容和页签只改变视口，外框仅在超出当前屏幕工作区时收缩。
@@ -368,9 +366,11 @@ class SettingsPanelMixin:
             if guide and guide.opened:
                 guide.settings_closed()
 
-    def _settings_description(self, parent, title, description):
-        ttk.Label(parent, text=title, style='SettingsTitle.TLabel').pack(anchor="w", pady=(0, 6))
-        ttk.Label(parent, text=description, style="SettingsHelp.TLabel", wraplength=560).pack(anchor="w", pady=(0, 18))
+    def _settings_title(self, parent, title):
+        ttk.Label(parent, text=title, style='SettingsTitle.TLabel').pack(anchor="w", pady=(0, 14))
+
+    def _settings_description(self, parent, title, _description):
+        self._settings_title(parent, title)
 
     def _settings_heading(self, parent, title):
         ttk.Separator(parent, style='Settings.TSeparator').pack(fill='x', pady=(18, 14))
@@ -434,9 +434,8 @@ class SettingsPanelMixin:
 
     def _build_mac_setup(self, box, win):
         access_name = accessibility_permission_name()
-        self._settings_description(box, "一次准备，按需授权",
-            f"建议先把 TalkMan.app 放到“应用程序”并从那里启动。麦克风用于录音；{access_name}用于填入其他应用，可稍后设置。")
-        feedback = tk.StringVar(value="检测不会录音或访问其他应用正文。系统授权需由你亲自确认。")
+        self._settings_title(box, "一次准备，按需授权")
+        feedback = tk.StringVar(value="建议从“应用程序”启动。检测不会录音或读取其他应用正文，授权需你亲自确认。")
         self.mac_setup_feedback = feedback
         self._settings_footer(box, win, feedback)
         info = tk.StringVar()
@@ -610,7 +609,7 @@ class SettingsPanelMixin:
                 f"\n{fill_report}\n{send_report}\n{report}")
 
     def _build_target_settings(self, box, win):
-        self._settings_description(box, "把文字送到目标", "普通模式只填入；同步模式持续更新输入框，点击「下发」才按回车发送。")
+        self._settings_title(box, "把文字送到目标")
         def clear_changed():
             try:
                 self.save_ui_preferences(clear_after_fill=self.clear_after_fill_var.get())
@@ -638,7 +637,7 @@ class SettingsPanelMixin:
         self.sync_mode_toggle = ttk.Checkbutton(sync_row, text='实时同步到目标输入框', variable=sync_draft, command=sync_changed)
         self.sync_mode_toggle.pack(side='left')
         self.button(sync_row, '重新连接同步', lambda: self.set_sync_mode(True), style='Ghost.TButton').pack(side='right')
-        ttk.Label(box, text='保留目标已有文字，在末尾接续同步。目标被手动修改或下发后会暂停同步。',
+        ttk.Label(box, text='接续已有文字；手动修改或下发后暂停同步。点「下发」才发送。',
                   style='Muted.TLabel', wraplength=580).pack(anchor='w', pady=(0, 12))
 
         self._settings_heading(box, '目标输入框')
@@ -783,7 +782,7 @@ class SettingsPanelMixin:
             refresh_button.state(["disabled"])
 
     def _build_asr_settings(self, box, win):
-        self._settings_description(box, "把声音变成文字", "录音和覆盖、麦克风输入共用此服务；指令修改会在识别后继续调用文字模型。")
+        self._settings_title(box, "把声音变成文字")
         source_label=tk.StringVar(value='COLOPLAY 麦克风 · USB' if self.audio_source_var.get()=='coloplay' else '电脑麦克风')
         self.audio_source_combobox=self._settings_field(box,'录音来源',source_label,
             values=('电脑麦克风','COLOPLAY 麦克风 · USB'),readonly=True)
@@ -914,7 +913,7 @@ class SettingsPanelMixin:
             self.button(actions, "读取已记住凭证", restore_credentials).pack(side="left", padx=(8, 0))
 
     def _build_text_settings(self, box, win):
-        self._settings_description(box, '说出你想怎么改', '按「指令修改」说出要求；没有选区时按光标和上下文修改。')
+        self._settings_title(box, '说出你想怎么改')
         ttk.Label(box, text='例如：选中“苹果”，说“改成梨”或“移到最后”。',
             style='SettingsHelp.TLabel', wraplength=560).pack(anchor='w', pady=(0, 20))
         review = self._settings_group(box, '改写结果怎么应用')
@@ -966,7 +965,7 @@ class SettingsPanelMixin:
 
     def _build_model_settings(self, box, win):
         self._build_free_service_settings(box, win)
-        self._settings_description(box, "文字模型与千问连接", "指令改写与全文整理共用文字模型；千问语音也使用下方连接。")
+        self._settings_title(box, "文字模型与千问连接")
         feedback = tk.StringVar(value=self.qwen_credentials_error or "Key 未记住时仅本次运行使用；语音连接在首次录音时验证。")
         actions = self._settings_footer(box, win, feedback)
         fields = ttk.Frame(box)
@@ -1078,7 +1077,7 @@ class SettingsPanelMixin:
             self.button(actions, "读取已记住凭证", restore_key).pack(side="left", padx=(8, 0))
 
     def _build_controls_settings(self, box, win):
-        self._settings_description(box, "当前窗口按键", "在 TalkMan 内操作，无需先点正文；单独空格／Ctrl 不会占用其他软件的键。")
+        self._settings_title(box, "当前窗口按键")
         feedback = tk.StringVar(value="录音支持点按或按住。清空编辑区默认 F8，可用上一步恢复。")
         actions = self._settings_footer(box, win, feedback)
         draft = {**DEFAULT_SHORTCUTS, **self.shortcuts}
@@ -1167,7 +1166,7 @@ class SettingsPanelMixin:
                     style='Ghost.TButton').pack(anchor='w', pady=(8, 0))
 
     def _build_window_settings(self, box, win):
-        self._settings_description(box, '桌面随手输入', '顶部「置顶 ▾」统一选择置顶及收起位置。')
+        self._settings_title(box, '桌面随手输入')
         feedback = tk.StringVar(value='唤醒键只打开窗口；录音键可点按，也可按住后松手结束。')
         actions = self._settings_footer(box, win, feedback)
         edge = tk.BooleanVar(value=self.edge_hide_var.get())

@@ -201,12 +201,19 @@ class UsbWire:
             opened_at=time.monotonic()
             while not self.stop.is_set():
                 now=time.monotonic()
-                self.audio.available=self.v2 and self.paired and now-self.last_pair<1.5
-                self.audio.tick(now)
+                with self.audio.lock:
+                    if self.stop.is_set():
+                        break
+                    self.audio.available=self.v2 and self.paired and now-self.last_pair<1.5
+                    self.audio.tick(now)
                 for _ in range(16):
-                    try:command=self.audio.commands.get_nowait()
+                    if self.stop.is_set():
+                        break
+                    try:_,command=self.audio.commands.get_nowait()
                     except queue.Empty:break
                     if dev.write(3,command,timeout=300)!=len(command):raise RuntimeError('USB 控制消息未完整写入')
+                if self.stop.is_set():
+                    break
                 if now-ping_at>=1:
                     ping_id=(ping_id+1)&65535
                     ping=data_packet(PING,seq=ping_id)
@@ -245,6 +252,22 @@ class UsbWire:
                     self.frames={k:v for k,v in self.frames.items() if now-v<2}
                     self.frame_stamps={k:v for k,v in self.frame_stamps.items() if k in self.frames}
                     fid=(fid+1)&65535;sent=now
+            self.audio.disconnect()
+            # Let queued stops reach the device before releasing USB. Expired
+            # start/keep commands would only start or prolong a finished session.
+            deadline = time.monotonic() + .3
+            for _ in range(self.audio.commands.maxsize):
+                try:
+                    action, command = self.audio.commands.get_nowait()
+                except queue.Empty:
+                    break
+                if action != 'stop':
+                    continue
+                remaining_ms = int((deadline - time.monotonic()) * 1000)
+                if remaining_ms <= 0:
+                    break
+                if dev.write(3, command, timeout=remaining_ms) != len(command):
+                    raise RuntimeError('USB 停止录音消息未完整写入')
         except Exception as error:self.put('error','USB 未就绪：'+str(error))
         finally:
             self.audio.disconnect()
@@ -257,8 +280,10 @@ class UsbWire:
             self.put('closed',None)
 
     def close(self):
-        self.audio.disconnect()
-        self.stop.set();self.thread.join(timeout=1.5)
+        with self.audio.lock:
+            self.audio.disconnect()
+            self.stop.set()
+        self.thread.join(timeout=1.5)
 
 
 class UsbBridge:

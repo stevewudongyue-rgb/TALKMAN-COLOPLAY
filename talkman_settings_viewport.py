@@ -7,15 +7,38 @@ from tkinter import ttk
 class SettingsViewport(ttk.Frame):
     def __init__(self, parent, window, palette):
         super().__init__(parent)
+        self.palette = palette
+        style = ttk.Style(self)
+        style.layout('Settings.TNotebook', [('Notebook.client', {'sticky': 'nswe'})])
+        style.layout('Settings.TNotebook.Tab', [('null', {'sticky': 'nswe'})])
+        style.configure('SettingsNav.TButton', anchor='w', padding=(10, 8),
+                        borderwidth=0, relief='flat', background=palette['bg'],
+                        foreground=palette['muted'])
+        style.map('SettingsNav.TButton',
+                  background=[('selected', palette['select']), ('active', palette['hover'])],
+                  foreground=[('selected', palette['text']), ('active', palette['text'])])
+
+        self.navigation_gap = 12
+        self.navigation = ttk.Frame(self, width=148)
+        self.navigation.grid(row=0, column=0, sticky='ns', padx=(0, self.navigation_gap))
+        self.navigation.grid_propagate(False)
+        self.navigation.columnconfigure(0, weight=1)
+        self.divider = ttk.Separator(self, orient='vertical')
+        self.divider.grid(row=0, column=1, sticky='ns')
+
         self.canvas = tk.Canvas(self, highlightthickness=0, borderwidth=0,
-                                bg=palette['bg'], width=600, height=540)
-        self.canvas.grid(row=0, column=0, sticky='nsew')
-        self.columnconfigure(0, weight=1)
+                                bg=palette['bg'], width=520, height=540)
+        self.canvas.grid(row=0, column=2, sticky='nsew')
+        self.columnconfigure(2, weight=1)
         self.rowconfigure(0, weight=1)
         self.vertical = ttk.Scrollbar(self, command=self.canvas.yview)
         self.horizontal = ttk.Scrollbar(self, orient='horizontal', command=self.canvas.xview)
-        self.canvas.configure(yscrollcommand=lambda a,b: self.scrollbar(self.vertical, a,b,1,0,'ns'),
-                              xscrollcommand=lambda a,b: self.scrollbar(self.horizontal, a,b,0,1,'ew'))
+        self.vertical.grid_remove()
+        self.horizontal.grid_remove()
+        self.navigation_buttons = {}
+        self.navigation_pages = {}
+        self.canvas.configure(yscrollcommand=lambda a,b: self.scrollbar(self.vertical, a,b,3,0,'ns'),
+                              xscrollcommand=lambda a,b: self.scrollbar(self.horizontal, a,b,2,1,'ew'))
         self.notebook = ttk.Notebook(self.canvas, style='Settings.TNotebook')
         self.item = self.canvas.create_window(0, 0, window=self.notebook, anchor='nw')
         self._extent = None
@@ -26,6 +49,29 @@ class SettingsViewport(ttk.Frame):
         window.bind('<Button-4>', self.wheel, add=True)
         window.bind('<Button-5>', self.wheel, add=True)
         window.bind('<FocusIn>', self.see_focus, add=True)
+
+    def add_page(self, name, label, *, padding=(0, 18, 0, 0)):
+        page = ttk.Frame(self.notebook, padding=padding)
+        self.notebook.add(page, text=label)
+        button = ttk.Button(self.navigation, text=label, style='SettingsNav.TButton',
+                            command=lambda selected=page: self.notebook.select(selected))
+        button.pack(fill='x', pady=(0, 2))
+        self.navigation_buttons[name] = button
+        self.navigation_pages[name] = page
+        self._sync_navigation()
+        return page
+
+    def _sync_navigation(self):
+        selected = self.notebook.select()
+        for name, button in self.navigation_buttons.items():
+            if selected and selected == str(self.navigation_pages[name]):
+                button.state(['selected'])
+            else:
+                button.state(['!selected'])
+
+    def requested_width(self):
+        return (self.navigation.winfo_reqwidth() + self.navigation_gap + self.divider.winfo_reqwidth() +
+                max(self.canvas.winfo_reqwidth(), self.notebook.winfo_reqwidth()))
 
     def scrollbar(self, bar, first, last, column, row, sticky):
         bar.set(first, last)
@@ -55,6 +101,7 @@ class SettingsViewport(ttk.Frame):
 
     def tab_changed(self, _event=None):
         self.canvas.yview_moveto(0)
+        self._sync_navigation()
         self.layout()
 
     def wheel(self, event):

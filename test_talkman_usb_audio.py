@@ -117,7 +117,8 @@ class AudioTests(unittest.TestCase):
         self.decoder.close.assert_called_once()
         commands=[]
         while not self.manager.commands.empty():
-            commands.append(json.loads(Frames().feed(self.manager.commands.get_nowait())[0].data)['action'])
+            _, command = self.manager.commands.get_nowait()
+            commands.append(json.loads(Frames().feed(command)[0].data)['action'])
         self.assertEqual(commands,['start','stop'])
 
     def test_wrong_session_and_old_audio_are_ignored(self):

@@ -2,13 +2,14 @@
 from collections import deque
 import json
 from pathlib import Path
+import queue
 import struct
 import unittest
 from unittest.mock import patch
 
 from lupa.lua54 import LuaRuntime, lua_type
 
-from talkman_airdata import BUTTONS, HELLO, PING, PONG, STATE, HEADER, Frame, Frames, packet
+from talkman_airdata import BUTTONS, CONTROL, HELLO, PING, PONG, STATE, HEADER, Frame, Frames, packet
 from talkman_coloplay_protocol import config_id, validate_config
 from talkman_coloplay_usb import UsbWire, hello_packet, state_packet
 from test_talkman_usb_descriptors import Interface
@@ -273,6 +274,47 @@ class DesktopHandshakeTests(unittest.TestCase):
         events = list(wire.events.queue)
         self.assertFalse([event for event in events if event[0] == 'error'], events)
         return wire, device, events
+
+    def test_close_sends_audio_stop_even_when_command_queue_is_full(self):
+        for cancel_before_close in (False, True):
+            with self.subTest(cancel_before_close=cancel_before_close):
+                clock = [100.0]
+                with patch('threading.Thread.start'):
+                    wire = UsbWire(validate_config({}))
+                wire.audio.decoder_factory = lambda: None
+                wire.audio.available = True
+                stream = wire.audio.create(None, lambda message: None)
+                wire.audio.begin(stream)
+                device = LoopDevice(wire, clock)
+
+                def close_during_read(*args, **kwargs):
+                    for _ in range(wire.audio.commands.maxsize):
+                        try:
+                            wire.audio.command(stream, 'keep')
+                        except queue.Full:
+                            break
+                    if cancel_before_close:
+                        stream.close()
+                    wire.close()
+                    return b''
+
+                def record_release(*args):
+                    actions = [json.loads(frame.data)['action'] for _, frame in device.writes
+                               if frame.kind == CONTROL]
+                    actions_at_release.append(actions)
+
+                actions_at_release = []
+                with patch.object(device, 'read', side_effect=close_during_read), \
+                     patch.object(wire.thread, 'join'), \
+                     patch('talkman_coloplay_usb.time.monotonic', side_effect=lambda: clock[0]), \
+                     patch('usb.core.find', return_value=[device]), \
+                     patch('libusb_package.get_libusb1_backend', return_value=object()), \
+                     patch('usb.util.claim_interface'), \
+                     patch('usb.util.release_interface', side_effect=record_release), \
+                     patch('usb.util.dispose_resources'):
+                    wire.run()
+                self.assertEqual(actions_at_release, [['start', 'stop']])
+                self.assertFalse(wire.audio.available)
 
     def test_single_endpoint_packet_reads_reassemble_with_interleaved_timeouts(self):
         for size in (64, 512):

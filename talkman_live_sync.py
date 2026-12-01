@@ -13,7 +13,7 @@ class LiveSync:
         self.sending = False
 
     def configure(self, enabled):
-        self.app.pending_delivery = None
+        self.app.disarm_delivery()
         self.epoch += 1
         self.cancel_timer()
         self.paused = False

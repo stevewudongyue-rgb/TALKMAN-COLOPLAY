@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from talkman_app import TalkManApp, TextHistory
+from talkman_target import FillReceipt
 from talkman_qwen import QwenError, QwenSettings, TextEdit
 from talkman_asr import ASRSettings, PROVIDERS
 from talkman_voice import VoicePermissionError
@@ -78,6 +79,48 @@ class EditorTests(unittest.TestCase):
     def select(self,start,end):
         self.app.text.tag_remove("sel","1.0","end")
         self.app.text.tag_add("sel",start,end)
+
+    def test_fill_confirmation_changes_both_buttons_to_send_until_dismissed(self):
+        app = self.app
+        app.sync_mode_var.set(False)
+        app.set_text('正文')
+        app._delivery_snapshot = (app.revision, app.current_text())
+        receipt = FillReceipt('已填入', '正文', 'ChatGPT.exe', 'ChatGPT', '2026-11-30T00:00:00+08:00',
+                              send_token='one-use-confirmation')
+        with patch.object(app, 'finish_target_fill', return_value=False), \
+             patch.object(app.live_sync, 'refresh'):
+            app.finish_normal_fill('ok', receipt)
+            self.assertEqual(app.target_button.cget('text'), '下发')
+            self.assertEqual(app.compact_fill.cget('text'), '下发')
+            app.disarm_delivery()
+        self.assertEqual(app.target_button.cget('text'), '填入 Agent')
+        self.assertEqual(app.compact_fill.cget('text'), '填入')
+
+    def test_unverified_fill_keeps_fill_labels(self):
+        app = self.app
+        app.sync_mode_var.set(False)
+        app.set_text('正文')
+        app._delivery_snapshot = (app.revision, app.current_text())
+        receipt = FillReceipt('无法核对目标正文，请在目标内手动发送。', '正文', 'ChatGPT.exe',
+                              'ChatGPT', '2026-11-30T00:00:00+08:00')
+        with patch.object(app, 'finish_target_fill', return_value=False), \
+             patch.object(app.live_sync, 'refresh'):
+            app.finish_normal_fill('ok', receipt)
+        self.assertFalse(app.pending_delivery)
+        self.assertEqual(app.target_button.cget('text'), '填入 Agent')
+        self.assertEqual(app.compact_fill.cget('text'), '填入')
+
+    def test_enabling_live_sync_clears_send_button_state(self):
+        app = self.app
+        app.pending_delivery = dict(token='one-use-confirmation')
+        app.refresh_delivery_button_labels()
+        app.sync_mode_var.set(True)
+        with patch.object(app.live_sync, 'refresh'), \
+             patch.object(app.target_controller, 'stop_sync'):
+            app.live_sync.configure(True)
+        self.assertIsNone(app.pending_delivery)
+        self.assertEqual(app.target_button.cget('text'), '填入 Agent')
+        self.assertEqual(app.compact_fill.cget('text'), '填入')
 
     def pump(self):
         self.app.poll_events()
