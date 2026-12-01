@@ -179,6 +179,41 @@ class TouchTests(unittest.TestCase):
         items=self.d.ui['items'](self.d.ui)
         self.assertEqual(items[7][1],'target_cancel')
 
+    def test_base_button_returns_only_after_three_seconds_and_handles_wrap(self):
+        hold=self.d.ui['base_button']
+        self.assertFalse(hold(self.d.ui,True,100))
+        self.assertFalse(hold(self.d.ui,True,3099))
+        self.assertFalse(hold(self.d.ui,False,3099))
+        self.assertFalse(hold(self.d.ui,True,2147483000))
+        self.assertTrue(hold(self.d.ui,True,-2147481296))
+        self.assertTrue(self.d.ui.exited)
+
+
+class DeliveryLabelTests(unittest.TestCase):
+    def test_latest_companion_fill_confirmation_labels_and_restores(self):
+        from types import SimpleNamespace
+        from talkman_delivery_ui import DeliveryUIMixin
+
+        class Button:
+            label = ''
+
+        class Probe(DeliveryUIMixin):
+            def set_button_label(self, button, label):
+                button.label = label
+
+        probe = Probe()
+        probe.pending_delivery = dict(token='test')
+        probe.sync_mode_var = SimpleNamespace(get=lambda: False)
+        probe.target_button = Button()
+        probe.compact_fill = Button()
+        probe.refresh_delivery_button_labels()
+        self.assertEqual(probe.target_button.label, '下发')
+        self.assertEqual(probe.compact_fill.label, '下发')
+        probe.pending_delivery = None
+        probe.refresh_delivery_button_labels()
+        self.assertEqual(probe.target_button.label, '填入 Agent')
+        self.assertEqual(probe.compact_fill.label, '填入')
+
 
 class DesktopIntegrationTests(unittest.TestCase):
     # Same isolated Tk harness as the established desktop regression suite.

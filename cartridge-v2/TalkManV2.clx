@@ -20,6 +20,8 @@ function _update()
  local now=stat(12)
  link:step(now)
  ui:state(link.state,link.active,link.pending~=nil,link.result)
+ -- V2 exit is the base SYS key, not the V1 upper-left button.
+ if ui:base_button(btn(7),now) then link:reset();toidle();return end
  local x,y,down=touch()
  local turn=(btnp(6) and 1 or 0)-(btnp(5) and 1 or 0)
  ui:step(x,y,down~=0,turn)

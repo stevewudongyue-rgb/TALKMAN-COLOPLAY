@@ -8,9 +8,9 @@
     480
   ],
   "rom": "TalkManV2.rom",
-  "bytes": 7065,
-  "sha256": "27b04bb62ea49935cd719e85a1bedbd526c058ff27e8a59da5e308cd423e5393",
+  "bytes": 7384,
+  "sha256": "059a9aea454fd32f829b6fa0d9edfc94ce81c35c3051a0e93b0e8f31ef093947",
   "compiler_sha256": "1bbc619b5a4a2987045ab82f81237970f420de6184b4cd6430d0b77e20b1e7a7",
-  "source_sha256": "361ad8d6e4f88bb3f4d9d4764ab50e1b36ff8a4c27739c0f6128fbaa675d65f1",
+  "source_sha256": "7bd0dae03a74fdc37bab982f1b7c662a0c61d6fe37948760e0f33638886414f0",
   "hardware_verified": false
 }

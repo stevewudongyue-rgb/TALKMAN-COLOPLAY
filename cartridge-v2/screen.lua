@@ -45,6 +45,7 @@ function TMV2Draw(ui,now)
  v2text(label,240,226,180,V2C.ink,24)
  local hint='转环移动光标'
  if not ui.ready then hint='连接二代电脑端'
+ elseif ui.base_holding then hint='继续按住底座键 3 秒返回'
  elseif ui.pending then hint='正在核对操作'
  elseif ui.result=='stale' or ui.result=='blocked' then hint='状态已变，请重试'
  elseif (s.send_seconds or 0)>0 then hint=tostring(s.send_seconds)..' 秒内点击发送'
@@ -59,6 +60,7 @@ function TMV2Draw(ui,now)
  elseif ui.page=='exit_confirm' then hint='电脑客户端继续保留' end
  v2text(hint,240,270,198,V2C.muted,16)
  v2text(ui.ready and 'USB 已连接' or 'USB 等待连接',240,305,180,V2C.muted,16)
+ v2text('长按底座键 3 秒返回',240,330,190,V2C.muted,16)
  -- Bounded decorative rain; does not claim to show microphone amplitude.
  if s.phase=='recording' then
   for i=0,9 do

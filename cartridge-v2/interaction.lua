@@ -1,6 +1,6 @@
 -- Single pointer; semantic actions only. Rotary button 4 is intentionally unused.
 function TMV2UI(send)
- local u={page='home',s={},ready=false,pending=false,down=true,hit=nil,cancelled=true,exited=false,result=''}
+ local u={page='home',s={},ready=false,pending=false,down=true,hit=nil,cancelled=true,exited=false,result='',base_started=nil,base_holding=false,base_progress=0}
  local home={{'menu','工具'},{'targets','目标'},{'command_start','指令'},{'record_start','录音'},
              {'review_start','AI改写'},{'select_toggle','选区'}}
  local menu={{'edit','编辑'},{'toggle','收起'},{'clear_confirm','清空'},{'about','连接'},
@@ -14,6 +14,20 @@ function TMV2UI(send)
   return 'idle'
  end
  function u:reset() self.down=true;self.hit=nil;self.cancelled=true;self.page='home';self.exited=false end
+ function u:base_button(pressed,now)
+  if not pressed then
+   self.base_started=nil;self.base_holding=false;self.base_progress=0
+   return false
+  end
+  if not self.base_holding then
+   self.base_started=now;self.base_holding=true
+   self.hit=nil;self.cancelled=true;self.down=true
+  end
+  local elapsed=(now-self.base_started)&0x7fffffff
+  self.base_progress=math.min(1,elapsed/3000)
+  if elapsed>=3000 then self.exited=true;return true end
+  return false
+ end
  function u:state(s,ready,pending,result)
   local signature=tostring(ready)..':'..phase(s)..':'..tostring(s.selecting)..':'..tostring(s.page)..':'..tostring(s.target_choice)..':'..tostring(pending)
   if self.signature~=signature then self.cancelled=true;self.hit=nil end
@@ -90,6 +104,7 @@ function TMV2UI(send)
   if send(action,1) and action=='clear' then self.page='home' end
  end
  function u:step(x,y,down,turn)
+  if self.base_holding then return end
   local action=self:hit_test(x,y)
   if down and not self.down then self.hit=action;self.cancelled=false end
   if down and action~=self.hit then self.cancelled=true end
